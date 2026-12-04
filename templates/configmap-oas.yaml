@@ -1,0 +1,995 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ printf "%s-oas" $.Release.Name | trunc 63 | trimSuffix "-" }}
+  namespace: {{ .Release.Namespace }}
+data:
+  openapi.json: |
+    {
+      "openapi": "3.0.3",
+      "info": {
+        "title": "Anthropic Platform Resources (Managed Agents, Workspaces, Members)",
+        "version": "2023-06-01"
+      },
+      "servers": [
+        {
+          "url": "https://api.anthropic.com"
+        }
+      ],
+      "security": [
+        {
+          "ApiKeyAuth": []
+        }
+      ],
+      "components": {
+        "securitySchemes": {
+          "ApiKeyAuth": {
+            "type": "apiKey",
+            "in": "header",
+            "name": "x-api-key"
+          }
+        },
+        "schemas": {
+          "AgentInput": {
+            "type": "object",
+            "required": ["name", "model"],
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Human-readable name for the agent"
+              },
+              "model": {
+                "type": "string",
+                "description": "Claude model identifier (e.g., claude-sonnet-4-6, claude-opus-4-6)"
+              },
+              "description": {
+                "type": "string"
+              },
+              "system": {
+                "type": "string",
+                "description": "System prompt instructions for the agent"
+              },
+              "tools": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              },
+              "mcp_servers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              },
+              "skills": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              },
+              "metadata": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "Agent": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "model": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "system": {
+                "type": "string"
+              },
+              "version": {
+                "type": "integer"
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updated_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "archived_at": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true
+              },
+              "metadata": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "AgentList": {
+            "type": "object",
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Agent"
+                }
+              },
+              "has_more": {
+                "type": "boolean"
+              },
+              "next_page": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          },
+          "WorkspaceInput": {
+            "type": "object",
+            "required": ["name"],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "data_residency": {
+                "type": "object",
+                "properties": {
+                  "workspace_geo": {
+                    "type": "string"
+                  },
+                  "allowed_inference_geos": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "default_inference_geo": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "Workspace": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "display_color": {
+                "type": "string"
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "archived_at": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true
+              }
+            }
+          },
+          "WorkspaceList": {
+            "type": "object",
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Workspace"
+                }
+              },
+              "has_more": {
+                "type": "boolean"
+              },
+              "first_id": {
+                "type": "string",
+                "nullable": true
+              },
+              "last_id": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          },
+          "WorkspaceMemberCreateInput": {
+            "type": "object",
+            "required": ["user_id", "workspace_role"],
+            "properties": {
+              "user_id": {
+                "type": "string"
+              },
+              "workspace_role": {
+                "type": "string",
+                "enum": ["workspace_user", "workspace_developer", "workspace_admin"]
+              }
+            }
+          },
+          "WorkspaceMemberUpdateInput": {
+            "type": "object",
+            "required": ["workspace_role"],
+            "properties": {
+              "workspace_role": {
+                "type": "string",
+                "enum": ["workspace_user", "workspace_developer", "workspace_admin"]
+              }
+            }
+          },
+          "WorkspaceMember": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "user_id": {
+                "type": "string"
+              },
+              "workspace_id": {
+                "type": "string"
+              },
+              "workspace_role": {
+                "type": "string"
+              }
+            }
+          },
+          "WorkspaceMemberList": {
+            "type": "object",
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/WorkspaceMember"
+                }
+              },
+              "has_more": {
+                "type": "boolean"
+              },
+              "first_id": {
+                "type": "string",
+                "nullable": true
+              },
+              "last_id": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          }
+        }
+      },
+      "paths": {
+        "/v1/agents": {
+          "get": {
+            "operationId": "listAgents",
+            "summary": "List Claude Managed Agents",
+            "parameters": [
+              {
+                "name": "anthropic-version",
+                "in": "header",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "default": "2023-06-01"
+                }
+              },
+              {
+                "name": "anthropic-beta",
+                "in": "header",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "default": "managed-agents-2026-04-01"
+                }
+              },
+              {
+                "name": "limit",
+                "in": "query",
+                "required": false,
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              {
+                "name": "page",
+                "in": "query",
+                "required": false,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "include_archived",
+                "in": "query",
+                "required": false,
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "List of agents",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/AgentList"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "post": {
+            "operationId": "createAgent",
+            "summary": "Create a Claude Managed Agent",
+            "parameters": [
+              {
+                "name": "anthropic-version",
+                "in": "header",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "default": "2023-06-01"
+                }
+              },
+              {
+                "name": "anthropic-beta",
+                "in": "header",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "default": "managed-agents-2026-04-01"
+                }
+              }
+            ],
+            "requestBody": {
+              "required": true,
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/AgentInput"
+                  }
+                }
+              }
+            },
+            "responses": {
+              "200": {
+                "description": "Created agent",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/Agent"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "/v1/agents/{agent_id}": {
+          "get": {
+            "operationId": "getAgent",
+            "summary": "Retrieve a Claude Managed Agent",
+            "parameters": [
+              {
+                "name": "agent_id",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "anthropic-version",
+                "in": "header",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "default": "2023-06-01"
+                }
+              },
+              {
+                "name": "anthropic-beta",
+                "in": "header",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "default": "managed-agents-2026-04-01"
+                }
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "Agent object",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/Agent"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "post": {
+            "operationId": "updateAgent",
+            "summary": "Update a Claude Managed Agent",
+            "parameters": [
+              {
+                "name": "agent_id",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "anthropic-version",
+                "in": "header",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "default": "2023-06-01"
+                }
+              },
+              {
+                "name": "anthropic-beta",
+                "in": "header",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "default": "managed-agents-2026-04-01"
+                }
+              }
+            ],
+            "requestBody": {
+              "required": true,
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/AgentInput"
+                  }
+                }
+              }
+            },
+            "responses": {
+              "200": {
+                "description": "Updated agent",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/Agent"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "/v1/agents/{agent_id}/archive": {
+          "post": {
+            "operationId": "archiveAgent",
+            "summary": "Archive a Claude Managed Agent",
+            "parameters": [
+              {
+                "name": "agent_id",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "anthropic-version",
+                "in": "header",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "default": "2023-06-01"
+                }
+              },
+              {
+                "name": "anthropic-beta",
+                "in": "header",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "default": "managed-agents-2026-04-01"
+                }
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "Archived agent",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/Agent"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "/v1/organizations/workspaces": {
+          "get": {
+            "operationId": "listWorkspaces",
+            "summary": "List Organization Workspaces",
+            "parameters": [
+              {
+                "name": "anthropic-version",
+                "in": "header",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "default": "2023-06-01"
+                }
+              },
+              {
+                "name": "include_archived",
+                "in": "query",
+                "required": false,
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              {
+                "name": "limit",
+                "in": "query",
+                "required": false,
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              {
+                "name": "before_id",
+                "in": "query",
+                "required": false,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "after_id",
+                "in": "query",
+                "required": false,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "List of workspaces",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/WorkspaceList"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "post": {
+            "operationId": "createWorkspace",
+            "summary": "Create an Organization Workspace",
+            "parameters": [
+              {
+                "name": "anthropic-version",
+                "in": "header",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "default": "2023-06-01"
+                }
+              }
+            ],
+            "requestBody": {
+              "required": true,
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WorkspaceInput"
+                  }
+                }
+              }
+            },
+            "responses": {
+              "200": {
+                "description": "Created workspace",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/Workspace"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "/v1/organizations/workspaces/{workspace_id}": {
+          "get": {
+            "operationId": "getWorkspace",
+            "summary": "Retrieve an Organization Workspace",
+            "parameters": [
+              {
+                "name": "workspace_id",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "anthropic-version",
+                "in": "header",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "default": "2023-06-01"
+                }
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "Workspace object",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/Workspace"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "post": {
+            "operationId": "updateWorkspace",
+            "summary": "Update an Organization Workspace",
+            "parameters": [
+              {
+                "name": "workspace_id",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "anthropic-version",
+                "in": "header",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "default": "2023-06-01"
+                }
+              }
+            ],
+            "requestBody": {
+              "required": true,
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WorkspaceInput"
+                  }
+                }
+              }
+            },
+            "responses": {
+              "200": {
+                "description": "Updated workspace",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/Workspace"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "/v1/organizations/workspaces/{workspace_id}/archive": {
+          "post": {
+            "operationId": "archiveWorkspace",
+            "summary": "Archive an Organization Workspace",
+            "parameters": [
+              {
+                "name": "workspace_id",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "anthropic-version",
+                "in": "header",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "default": "2023-06-01"
+                }
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "Archived workspace",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/Workspace"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "/v1/organizations/workspaces/{workspace_id}/members": {
+          "get": {
+            "operationId": "listWorkspaceMembers",
+            "summary": "List Workspace Members",
+            "parameters": [
+              {
+                "name": "workspace_id",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "anthropic-version",
+                "in": "header",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "default": "2023-06-01"
+                }
+              },
+              {
+                "name": "limit",
+                "in": "query",
+                "required": false,
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              {
+                "name": "before_id",
+                "in": "query",
+                "required": false,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "after_id",
+                "in": "query",
+                "required": false,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "List of workspace members",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/WorkspaceMemberList"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "post": {
+            "operationId": "addWorkspaceMember",
+            "summary": "Add a Workspace Member",
+            "parameters": [
+              {
+                "name": "workspace_id",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "anthropic-version",
+                "in": "header",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "default": "2023-06-01"
+                }
+              }
+            ],
+            "requestBody": {
+              "required": true,
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WorkspaceMemberCreateInput"
+                  }
+                }
+              }
+            },
+            "responses": {
+              "200": {
+                "description": "Added workspace member",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/WorkspaceMember"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "/v1/organizations/workspaces/{workspace_id}/members/{user_id}": {
+          "get": {
+            "operationId": "getWorkspaceMember",
+            "summary": "Retrieve a Workspace Member",
+            "parameters": [
+              {
+                "name": "workspace_id",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "user_id",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "anthropic-version",
+                "in": "header",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "default": "2023-06-01"
+                }
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "Workspace member object",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/WorkspaceMember"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "post": {
+            "operationId": "updateWorkspaceMember",
+            "summary": "Update a Workspace Member",
+            "parameters": [
+              {
+                "name": "workspace_id",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "user_id",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "anthropic-version",
+                "in": "header",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "default": "2023-06-01"
+                }
+              }
+            ],
+            "requestBody": {
+              "required": true,
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WorkspaceMemberUpdateInput"
+                  }
+                }
+              }
+            },
+            "responses": {
+              "200": {
+                "description": "Updated workspace member",
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "$ref": "#/components/schemas/WorkspaceMember"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "delete": {
+            "operationId": "deleteWorkspaceMember",
+            "summary": "Delete a Workspace Member",
+            "parameters": [
+              {
+                "name": "workspace_id",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "user_id",
+                "in": "path",
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "anthropic-version",
+                "in": "header",
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "default": "2023-06-01"
+                }
+              }
+            ],
+            "responses": {
+              "200": {
+                "description": "Deleted workspace member"
+              }
+            }
+          }
+        }
+      }
+    }
