@@ -1,0 +1,70 @@
+{{- /* Rendered per composition so the detail page can read the chart architecture through
+       snowplow /call under the caller's own RBAC. Edit data.architecture; the builder owns the rest. */}}
+{{- $g := .Values.global | default dict }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ printf "%s-architecture" ($g.compositionName | default .Release.Name) }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    krateo.io/architecture: "claude-api"
+data:
+  architecture: |
+    apiVersion: architecture.krateo.io/v1alpha1
+    kind: ChartArchitecture
+    chart: claude-api
+    resources:
+      - id: oas
+        class: native
+        apiVersion: v1
+        kind: ConfigMap
+        template: templates/configmap-oas.yaml
+        name: printf "%s-oas" $.Release.Name | trunc 63 | trimSuffix "-"
+      - id: agent
+        class: custom
+        apiVersion: ogen.krateo.io/v1alpha1
+        kind: RestDefinition
+        template: templates/restdefinition-agent.yaml
+        name: printf "%s-agent" $.Release.Name | trunc 63 | trimSuffix "-"
+        dependsOn:
+          - ref: oas
+      - id: workspace
+        class: custom
+        apiVersion: ogen.krateo.io/v1alpha1
+        kind: RestDefinition
+        template: templates/restdefinition-workspace.yaml
+        name: printf "%s-workspace" $.Release.Name | trunc 63 | trimSuffix "-"
+        dependsOn:
+          - ref: oas
+      - id: workspacemember
+        class: custom
+        apiVersion: ogen.krateo.io/v1alpha1
+        kind: RestDefinition
+        template: templates/restdefinition-workspacemember.yaml
+        name: printf "%s-workspacemember" $.Release.Name | trunc 63 | trimSuffix "-"
+        dependsOn:
+          - ref: oas
+    states:
+      - name: oas
+      - name: restdefinitions
+{{- /* krateo:graph begin — generated from data.architecture; edit the descriptor, not this block. */}}
+{{- $v := .Values.AsMap }}
+{{- $nodes := list }}
+{{- $names := list }}
+{{- $present := true }}
+{{- $names = append $names (printf "%s-oas" $.Release.Name | trunc 63 | trimSuffix "-") }}
+{{- $nodes = append $nodes (dict "id" "oas" "apiVersion" "v1" "kind" "ConfigMap" "class" "native" "level" 0 "forEach" false "present" $present "names" $names "dependsOn" (list)) }}
+{{- $names = list }}
+{{- $present = true }}
+{{- $names = append $names (printf "%s-agent" $.Release.Name | trunc 63 | trimSuffix "-") }}
+{{- $nodes = append $nodes (dict "id" "agent" "apiVersion" "ogen.krateo.io/v1alpha1" "kind" "RestDefinition" "class" "custom" "level" 1 "forEach" false "present" $present "names" $names "dependsOn" (list (dict "ref" "oas" "ready" false "all" false "active" true))) }}
+{{- $names = list }}
+{{- $present = true }}
+{{- $names = append $names (printf "%s-workspace" $.Release.Name | trunc 63 | trimSuffix "-") }}
+{{- $nodes = append $nodes (dict "id" "workspace" "apiVersion" "ogen.krateo.io/v1alpha1" "kind" "RestDefinition" "class" "custom" "level" 1 "forEach" false "present" $present "names" $names "dependsOn" (list (dict "ref" "oas" "ready" false "all" false "active" true))) }}
+{{- $names = list }}
+{{- $present = true }}
+{{- $names = append $names (printf "%s-workspacemember" $.Release.Name | trunc 63 | trimSuffix "-") }}
+{{- $nodes = append $nodes (dict "id" "workspacemember" "apiVersion" "ogen.krateo.io/v1alpha1" "kind" "RestDefinition" "class" "custom" "level" 1 "forEach" false "present" $present "names" $names "dependsOn" (list (dict "ref" "oas" "ready" false "all" false "active" true))) }}
+  graph: {{ dict "v" 1 "chart" "claude-api" "states" (list "oas" "restdefinitions") "composition" (dict "apiVersion" ($g.compositionApiVersion | default "") "resource" ($g.compositionResource | default "") "name" ($g.compositionName | default "") "namespace" .Release.Namespace "uid" ($g.compositionId | default "")) "nodes" $nodes | toJson | quote }}
+{{- /* krateo:graph end */}}

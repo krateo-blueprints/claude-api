@@ -1,0 +1,46 @@
+{{- /* krateo:gate begin — generated from architecture.yaml; edit the descriptor, not this block. */}}
+{{- $gate := true -}}
+{{- $dep0 := lookup "v1" "ConfigMap" $.Release.Namespace (printf "%s-oas" $.Release.Name | trunc 63 | trimSuffix "-") -}}
+{{- if not $dep0 -}}{{- $gate = false -}}{{- end -}}
+{{- if $gate }}
+apiVersion: ogen.krateo.io/v1alpha1
+kind: RestDefinition
+metadata:
+  name: {{ printf "%s-agent" $.Release.Name | trunc 63 | trimSuffix "-" }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  oasPath: configmap://{{ .Release.Namespace }}/{{ printf "%s-oas" $.Release.Name | trunc 63 | trimSuffix "-" }}/openapi.json
+  resourceGroup: {{ .Values.resourceGroup }}
+  resource:
+    kind: Agent
+    identifiers:
+      - id
+    excludedSpecFields:
+      - id
+    additionalStatusFields:
+      - version
+      - created_at
+      - updated_at
+      - archived_at
+    verbsDescription:
+      - action: create
+        method: POST
+        path: /v1/agents
+      - action: get
+        method: GET
+        path: /v1/agents/{agent_id}
+        fieldMapping:
+          - inCustomResource: status.id
+            inPath: agent_id
+      - action: findby
+        method: GET
+        path: /v1/agents
+        itemsPath: .data
+      - action: update
+        method: POST
+        path: /v1/agents/{agent_id}
+        fieldMapping:
+          - inCustomResource: status.id
+            inPath: agent_id
+{{- end }}
+{{- /* krateo:gate end */}}
