@@ -1,0 +1,45 @@
+{{- /* krateo:gate begin — generated from architecture.yaml; edit the descriptor, not this block. */}}
+{{- $gate := true -}}
+{{- $dep0 := lookup "v1" "ConfigMap" $.Release.Namespace (printf "%s-oas" $.Release.Name | trunc 63 | trimSuffix "-") -}}
+{{- if not $dep0 -}}{{- $gate = false -}}{{- end -}}
+{{- if $gate }}
+apiVersion: ogen.krateo.io/v1alpha1
+kind: RestDefinition
+metadata:
+  name: {{ printf "%s-workspace" $.Release.Name | trunc 63 | trimSuffix "-" }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  oasPath: configmap://{{ .Release.Namespace }}/{{ printf "%s-oas" $.Release.Name | trunc 63 | trimSuffix "-" }}/openapi.json
+  resourceGroup: {{ .Values.resourceGroup }}
+  resource:
+    kind: Workspace
+    identifiers:
+      - id
+    excludedSpecFields:
+      - id
+    additionalStatusFields:
+      - display_color
+      - created_at
+      - archived_at
+    verbsDescription:
+      - action: create
+        method: POST
+        path: /v1/organizations/workspaces
+      - action: get
+        method: GET
+        path: /v1/organizations/workspaces/{workspace_id}
+        fieldMapping:
+          - inCustomResource: status.id
+            inPath: workspace_id
+      - action: findby
+        method: GET
+        path: /v1/organizations/workspaces
+        itemsPath: .data
+      - action: update
+        method: POST
+        path: /v1/organizations/workspaces/{workspace_id}
+        fieldMapping:
+          - inCustomResource: status.id
+            inPath: workspace_id
+{{- end }}
+{{- /* krateo:gate end */}}
