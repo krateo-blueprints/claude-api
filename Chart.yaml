@@ -3,7 +3,7 @@ name: claude-api
 description: Krateo blueprint packaging the Claude API (Managed Agents, Workspaces, Workspace Members) as RestDefinitions for oasgen-provider.
 type: application
 version: 0.1.0
-icon: https://raw.githubusercontent.com/krateo-platformops/.github/main/brand/logo.svg
+icon: https://raw.githubusercontent.com/krateo-platformops/.github/f3ec1b9a1b91c76c58a4957a17c19a72c1e852f1/brand/logo.svg
 keywords:
   - blueprint
 sources:
